@@ -1,6 +1,6 @@
 # Rare Word Finder
 
-A web app that highlights rare words in any text using English word-frequency data (~333k words). Click a highlighted word, or any word in the list, to see its definition and where it appears in your text.
+A web app that highlights rare words in any text using English word-frequency data (~333k words). Hover a highlighted word, or any word in the list, to see its meaning in place; click it for details and where it appears in your text.
 
 ---
 
@@ -28,6 +28,7 @@ If you open `index.html` as a file (`file://`), the app will prompt you to load 
 
 - **Word forms** – Inflected forms count as one word by default, so `gloated` and `gloating` are listed under `gloat`. Settings can count them separately.
 
+- **Hover definitions** – Hovering a highlighted word shows its rarity and first definitions just above it, so you read it in context without looking away. Definitions for the highlighted words load in the background, so the popup is usually instant.
 - **Word details** – Click a highlighted word, press Ctrl/⌘+Enter with the cursor on it, or pick it from the list to see its definition (via [Free Dictionary API](https://dictionaryapi.dev/)), statistics, forms and buttons to step through where it appears. A button opens a Google “define …” search in a new tab. If the dictionary can't be reached, the card says so and offers Try again.
 
 - **Rare words share** – The status bar shows the share of known words in your text with a Zipf value below 3, a quick way to compare texts.
@@ -36,7 +37,7 @@ If you open `index.html` as a file (`file://`), the app will prompt you to load 
 
 - **Preset texts** – The Library loads texts from the `texts/` folder. The included preset texts are from [Project Gutenberg](https://www.gutenberg.org/). On GitHub Pages (and other static hosts) the app uses `texts/list.json` to list presets; when adding a new `.txt` file, add its filename to that array. When served locally with a server that returns directory listings (e.g. Python’s `http.server`), the app can fall back to discovering `.txt` files automatically if `list.json` is missing.
 
-- **Light / dark mode** – Follows system preference by default; **Settings and about** overrides it and the choice is saved in `localStorage`.
+- **Light / dark mode** – Follows system preference until you use the sun/moon button in the top bar; the choice is saved in `localStorage`.
 
 - **Word frequency data source** – The status bar shows “Word frequency data loaded (N words).” with a link to the [Kaggle English word frequency dataset](https://www.kaggle.com/datasets/rtatman/english-word-frequency).
 

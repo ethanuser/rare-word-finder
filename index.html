@@ -28,7 +28,6 @@
         <symbol id="i-message" viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4z"/></symbol>
         <symbol id="i-coffee" viewBox="0 0 24 24"><path d="M5 9h12v6a5 5 0 0 1-5 5h-2a5 5 0 0 1-5-5zM17 10h1.5a2.5 2.5 0 0 1 0 5H17M9 3v3M13 3v3"/></symbol>
         <symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></symbol>
-        <symbol id="i-palette" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2"/></symbol>
         <symbol id="i-layers" viewBox="0 0 24 24"><path d="M12 3l9 5-9 5-9-5zM3 13l9 5 9-5"/></symbol>
         <symbol id="i-keyboard" viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="12" rx="2"/><path d="M7 10h.01M11 10h.01M15 10h.01M8 14h8"/></symbol>
         <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></symbol>
@@ -47,7 +46,6 @@
         <symbol id="i-external" viewBox="0 0 24 24"><path d="M14 4h6v6M20 4l-9 9M18 14v4a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4"/></symbol>
         <symbol id="i-text" viewBox="0 0 24 24"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8zM14 3v5h5M9 13h6M9 17h6"/></symbol>
         <symbol id="i-list" viewBox="0 0 24 24"><path d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01"/></symbol>
-        <symbol id="i-monitor" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></symbol>
         <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6L7 7M17 17l1.4 1.4M5.6 18.4L7 17M17 7l1.4-1.4"/></symbol>
         <symbol id="i-moon" viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></symbol>
     </svg>
@@ -83,6 +81,9 @@
                     </button>
                     <div id="library-menu" class="menu" role="listbox" aria-label="Sample texts" hidden></div>
                 </div>
+                <button type="button" id="theme-button" class="icon-button" aria-label="Switch to dark" data-tip="Switch to dark">
+                    <svg class="icon theme-icon" viewBox="0 0 24 24" aria-hidden="true"><mask id="theme-icon-mask"><rect width="24" height="24" fill="#fff"/><circle class="theme-icon-bite" cx="18" cy="7" r="7" fill="#000"/></mask><g mask="url(#theme-icon-mask)"><circle class="theme-icon-core" cx="12" cy="12" r="5" fill="currentColor" stroke="none"/></g><g class="theme-icon-rays"><path d="M12 2v1.5M12 20.5v1.5M2 12h1.5M20.5 12h1.5M4.9 4.9l1.1 1.1M18 18l1.1 1.1M4.9 19.1l1.1-1.1M18 6l1.1-1.1"/></g></svg>
+                </button>
                 <button type="button" id="settings-button" class="icon-button" aria-label="Settings" data-tip="Settings">
                     <svg class="icon" aria-hidden="true"><use href="#i-settings"/></svg>
                 </button>
@@ -211,36 +212,22 @@
         </div>
 
         <div class="setting-row">
-            <span class="setting-label"><svg class="icon" aria-hidden="true"><use href="#i-palette"/></svg>Theme</span>
-            <div id="theme-control" class="segmented" role="radiogroup" aria-label="Theme">
-                <button type="button" role="radio" aria-checked="true" data-value="system" aria-label="Match system" data-tip="Match system">
-                    <svg class="icon" aria-hidden="true"><use href="#i-monitor"/></svg>
-                </button>
-                <button type="button" role="radio" aria-checked="false" data-value="light" aria-label="Light" data-tip="Light">
-                    <svg class="icon" aria-hidden="true"><use href="#i-sun"/></svg>
-                </button>
-                <button type="button" role="radio" aria-checked="false" data-value="dark" aria-label="Dark" data-tip="Dark">
-                    <svg class="icon" aria-hidden="true"><use href="#i-moon"/></svg>
-                </button>
-            </div>
-        </div>
-
-        <div class="setting-row">
             <span class="setting-label"><svg class="icon" aria-hidden="true"><use href="#i-layers"/></svg>Word forms</span>
             <div id="forms-control" class="segmented" role="radiogroup" aria-label="Word forms">
-                <button type="button" role="radio" aria-checked="true" data-value="on" data-tip="gloated and gloating count as gloat"><span>Group</span></button>
-                <button type="button" role="radio" aria-checked="false" data-value="off" data-tip="gloated and gloating count separately"><span>Separate</span></button>
+                <button type="button" role="radio" aria-checked="true" data-value="on"><span>Group</span></button>
+                <button type="button" role="radio" aria-checked="false" data-value="off"><span>Separate</span></button>
             </div>
         </div>
+        <p id="forms-hint" class="setting-hint">gloated and gloating count as gloat</p>
 
         <div class="setting-row">
             <span class="setting-label"><svg class="icon" aria-hidden="true"><use href="#i-keyboard"/></svg>Shortcuts</span>
-            <span class="shortcuts">
-                <span data-tip="Details for the word at the cursor"><kbd id="modifier-key">Ctrl</kbd> <kbd>Enter</kbd></span>
-                <span data-tip="Filter words"><kbd>/</kbd></span>
-                <span data-tip="Close word details"><kbd>Esc</kbd></span>
-            </span>
         </div>
+        <dl class="shortcut-list">
+            <div><dt>Details for word at cursor</dt><dd><kbd id="modifier-key">Ctrl</kbd><kbd>Enter</kbd></dd></div>
+            <div><dt>Filter words</dt><dd><kbd>/</kbd></dd></div>
+            <div><dt>Close details</dt><dd><kbd>Esc</kbd></dd></div>
+        </dl>
 
         <div class="setting-row">
             <span class="setting-label"><svg class="icon" aria-hidden="true"><use href="#i-lock"/></svg>Your text</span>
@@ -252,34 +239,46 @@
         </button>
 
         <div class="dialog-links">
-            <a class="icon-button" href="https://github.com/ethanuser" target="_blank" rel="noopener" aria-label="Made by Ethan Nguyen" data-tip="Made by Ethan Nguyen">
+            <a class="link-row" href="https://github.com/ethanuser" target="_blank" rel="noopener" data-tip="Made by Ethan Nguyen">
                 <svg class="icon" aria-hidden="true"><use href="#i-user"/></svg>
+                <span>Ethan Nguyen</span>
             </a>
-            <a class="icon-button" href="https://github.com/ethanuser/rare-word-finder" target="_blank" rel="noopener" aria-label="Source code on GitHub" data-tip="Source code on GitHub">
+            <a class="link-row" href="https://github.com/ethanuser/rare-word-finder" target="_blank" rel="noopener" data-tip="Source code on GitHub">
                 <svg class="icon" aria-hidden="true"><use href="#i-code"/></svg>
+                <span>Source code</span>
             </a>
-            <a class="icon-button" href="https://www.kaggle.com/datasets/rtatman/english-word-frequency" target="_blank" rel="noopener" aria-label="Word data from Kaggle" data-tip="Word data from Kaggle">
+            <a class="link-row" href="https://www.kaggle.com/datasets/rtatman/english-word-frequency" target="_blank" rel="noopener" data-tip="Word data from Kaggle">
                 <svg class="icon" aria-hidden="true"><use href="#i-database"/></svg>
+                <span>Word data</span>
             </a>
-            <a class="icon-button" href="https://dictionaryapi.dev/" target="_blank" rel="noopener" aria-label="Definitions from Free Dictionary API" data-tip="Definitions from Free Dictionary API">
+            <a class="link-row" href="https://dictionaryapi.dev/" target="_blank" rel="noopener" data-tip="Definitions from Free Dictionary API">
                 <svg class="icon" aria-hidden="true"><use href="#i-book"/></svg>
+                <span>Definitions</span>
             </a>
-            <a class="icon-button" href="https://www.gutenberg.org/" target="_blank" rel="noopener" aria-label="Texts from Project Gutenberg" data-tip="Texts from Project Gutenberg">
+            <a class="link-row" href="https://www.gutenberg.org/" target="_blank" rel="noopener" data-tip="Texts from Project Gutenberg">
                 <svg class="icon" aria-hidden="true"><use href="#i-library"/></svg>
+                <span>Sample texts</span>
             </a>
-            <a class="icon-button" href="https://www.researchgate.net/figure/The-Zipf-scale-of-word-frequency_tbl1_259718817#:~:text=The%20Zipf%20value%20is%20calculated,et%20al.%2C%202014)%20." target="_blank" rel="noopener" aria-label="About the Zipf scale" data-tip="About the Zipf scale">
+            <a class="link-row" href="https://www.researchgate.net/figure/The-Zipf-scale-of-word-frequency_tbl1_259718817#:~:text=The%20Zipf%20value%20is%20calculated,et%20al.%2C%202014)%20." target="_blank" rel="noopener" data-tip="About the Zipf scale">
                 <svg class="icon" aria-hidden="true"><use href="#i-info"/></svg>
+                <span>Zipf scale</span>
             </a>
-            <a class="icon-button" href="https://forms.gle/WR459VE3x1SqQBDC8" target="_blank" rel="noopener" aria-label="Suggest improvements" data-tip="Suggest improvements">
+            <a class="link-row" href="https://forms.gle/WR459VE3x1SqQBDC8" target="_blank" rel="noopener" data-tip="Suggest improvements">
                 <svg class="icon" aria-hidden="true"><use href="#i-message"/></svg>
+                <span>Feedback</span>
             </a>
-            <a class="icon-button" href="https://buymeacoffee.com/ethannguyen" target="_blank" rel="noopener" aria-label="Buy me a coffee" data-tip="Buy me a coffee">
+            <a class="link-row" href="https://buymeacoffee.com/ethannguyen" target="_blank" rel="noopener">
                 <svg class="icon" aria-hidden="true"><use href="#i-coffee"/></svg>
+                <span>Buy me a coffee</span>
             </a>
         </div>
     </dialog>
 
     <div id="ui-tip" class="ui-tip" role="tooltip" hidden></div>
+    <div id="word-tip" class="word-tip" role="tooltip" hidden>
+        <div class="word-tip-head"><strong id="word-tip-word"></strong><span id="word-tip-freq"></span></div>
+        <div id="word-tip-body" class="word-tip-body"></div>
+    </div>
     <div id="toast-stack" class="toast-stack" role="status"></div>
 
     <script src="packages/rare-word-analyzer/index.js"></script>

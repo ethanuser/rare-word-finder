@@ -32,6 +32,7 @@ const state = {
 };
 
 const definitionCache = {};
+const definitionPending = {};
 const presets = [];
 
 const el = (id) => document.getElementById(id);
@@ -40,15 +41,6 @@ const normalizeWord = (word) => word.toLowerCase().replace(/[^a-z]/g, '');
 const getSearchUrl = (word) => 'https://www.google.com/search?q=define+' + encodeURIComponent(word);
 const isMac = /Mac|iPhone|iPad/.test(navigator.platform);
 const compactNumber = new Intl.NumberFormat('en', { notation: 'compact', maximumFractionDigits: 0 });
-
-function getSavedTheme() {
-    try {
-        const saved = localStorage.getItem(THEME_STORAGE_KEY);
-        return saved === 'light' || saved === 'dark' ? saved : 'system';
-    } catch (e) {
-        return 'system';
-    }
-}
 
 function readPref(key) {
     try {
@@ -66,8 +58,7 @@ function writePref(key, value) {
 
 function saveTheme(theme) {
     try {
-        if (theme === 'system') localStorage.removeItem(THEME_STORAGE_KEY);
-        else localStorage.setItem(THEME_STORAGE_KEY, theme);
+        localStorage.setItem(THEME_STORAGE_KEY, theme);
     } catch (e) {}
 }
 
@@ -486,6 +477,7 @@ function processText() {
     }
 
     highlightText(text, result.rarestWords, result.unknownSet);
+    prefetchDefinitions(result.tableData.slice(0, numWords).map((row) => row[1]));
     renderWordList();
     renderCounts();
     refreshOccurrences();
@@ -498,6 +490,7 @@ function applySlider() {
     writePref(SLIDER_STORAGE_KEY, numWords);
     const rarestWords = state.result.tableData.slice(0, numWords).map((row) => row[1]);
     highlightText(el('text-input').value, rarestWords, state.result.unknownSet);
+    prefetchDefinitions(rarestWords);
     markWordRows(numWords);
     refreshOccurrences();
 }
@@ -697,6 +690,13 @@ function downloadList() {
 
 function fetchDefinition(word) {
     if (definitionCache[word] !== undefined) return Promise.resolve(definitionCache[word]);
+    if (!definitionPending[word]) {
+        definitionPending[word] = requestDefinition(word).finally(() => delete definitionPending[word]);
+    }
+    return definitionPending[word];
+}
+
+function requestDefinition(word) {
     const url = 'https://api.dictionaryapi.dev/api/v2/entries/en/' + encodeURIComponent(word);
     return fetch(url)
         .then((res) => {
@@ -726,6 +726,142 @@ function fetchDefinition(word) {
             },
             () => DEFINITION_UNREACHABLE
         ));
+}
+
+// Grouped forms are looked up by their base form first, since dictionaries list "gloat" rather than "gloated".
+function lookupWord(key, word) {
+    return fetchDefinition(key).then((definition) =>
+        definition === DEFINITION_NOT_FOUND && word !== key ? fetchDefinition(word) : definition);
+}
+
+// The highlighted words are the ones people hover, so their definitions load ahead in the background.
+let prefetchRun = 0;
+function prefetchDefinitions(keys) {
+    const run = ++prefetchRun;
+    const queue = keys.filter((key) => definitionCache[key] === undefined);
+    const next = () => {
+        if (run !== prefetchRun || !queue.length) return;
+        fetchDefinition(queue.shift()).then((definition) => {
+            if (definition !== DEFINITION_UNREACHABLE) next();
+        });
+    };
+    setTimeout(() => { next(); next(); }, 600);
+}
+
+// Hovering a highlight or a list row shows its meaning right where the eye already is.
+function initWordTip() {
+    const tip = el('word-tip');
+    let showTimer = null;
+    let hideTimer = null;
+    let lastHidden = 0;
+    let current = null;
+
+    function place(target) {
+        const pad = 8;
+        const width = tip.offsetWidth;
+        const height = tip.offsetHeight;
+        let left;
+        let top;
+        if (target.classList.contains('word-row')) {
+            // Beside the list, so the rows below stay readable.
+            const rect = target.getBoundingClientRect();
+            left = rect.left - width - pad;
+            top = rect.top + (rect.height - height) / 2;
+            if (left < pad) {
+                left = rect.left + (rect.width - width) / 2;
+                top = rect.bottom + 4;
+            }
+        } else {
+            // Above the word, so the line it sits on and the lines after it stay visible.
+            const rect = target.getClientRects()[0] || target.getBoundingClientRect();
+            left = rect.left + (rect.width - width) / 2;
+            top = rect.top - height - 6;
+            if (top < pad) top = rect.bottom + 6;
+        }
+        left = Math.min(Math.max(pad, left), window.innerWidth - width - pad);
+        top = Math.min(Math.max(pad, top), window.innerHeight - height - pad);
+        tip.style.transform = 'translate(' + Math.round(left) + 'px, ' + Math.round(top) + 'px)';
+    }
+
+    function note(text) {
+        const line = document.createElement('p');
+        line.className = 'word-tip-note';
+        line.textContent = text;
+        return line;
+    }
+
+    function renderBody(definition) {
+        const body = el('word-tip-body');
+        if (definition === DEFINITION_NOT_FOUND) body.replaceChildren(note('No dictionary definition'));
+        else if (definition === DEFINITION_UNREACHABLE) body.replaceChildren(note('Dictionary unreachable'));
+        else {
+            body.replaceChildren(...definition.slice(0, 2).map((part) => {
+                const line = document.createElement('p');
+                if (part.pos) {
+                    const pos = document.createElement('span');
+                    pos.className = 'word-tip-pos';
+                    pos.textContent = part.pos;
+                    line.appendChild(pos);
+                }
+                line.appendChild(document.createTextNode(part.definition));
+                return line;
+            }));
+        }
+    }
+
+    function show(target) {
+        current = target;
+        const { key, word } = target.dataset;
+        const row = state.rowByWord.get(key);
+        el('word-tip-word').textContent = word;
+        el('word-tip-freq').textContent = row ? '1 in ' + compactNumber.format(row[3]) : 'Not in database';
+        const cached = definitionCache[key] !== undefined && (definitionCache[key] !== DEFINITION_NOT_FOUND || word === key);
+        if (cached) renderBody(definitionCache[key]);
+        else {
+            el('word-tip-body').replaceChildren(note('Looking up…'));
+            lookupWord(key, word).then((definition) => {
+                if (current !== target) return;
+                renderBody(definition);
+                place(target);
+            });
+        }
+        tip.hidden = false;
+        place(target);
+    }
+
+    function hide() {
+        clearTimeout(showTimer);
+        clearTimeout(hideTimer);
+        if (!tip.hidden) lastHidden = Date.now();
+        tip.hidden = true;
+        current = null;
+    }
+
+    function hover(target) {
+        clearTimeout(showTimer);
+        clearTimeout(hideTimer);
+        if (target === current) return;
+        if (!target) {
+            hideTimer = setTimeout(hide, 120);
+            return;
+        }
+        // Once one is open, moving to the next word swaps it at once.
+        const warm = !tip.hidden || Date.now() - lastHidden < 500;
+        if (warm) show(target);
+        else showTimer = setTimeout(() => show(target), 250);
+    }
+
+    const list = el('word-list');
+    list.addEventListener('pointerover', function (e) {
+        if (e.pointerType !== 'mouse') return;
+        hover(e.target.closest('.word-row'));
+    });
+    list.addEventListener('pointerleave', () => hover(null));
+    window.addEventListener('scroll', hide, true);
+    document.addEventListener('keydown', hide);
+    document.addEventListener('pointerdown', hide);
+
+    return { hover, hide };
 }
 
 function renderStats(key) {
@@ -1078,6 +1214,7 @@ function setHoverSpan(span) {
     state.hoverSpan = span;
     if (span) span.classList.add('is-hover');
     el('text-input').classList.toggle('is-over-word', !!span);
+    wordTip.hover(span);
 }
 
 // The editor sits on top of the highlights, so clicks are matched to them by position.
@@ -1189,16 +1326,43 @@ function initShortcuts() {
     });
 }
 
+let wordTip = null;
+
+const darkQuery = window.matchMedia('(prefers-color-scheme: dark)');
+const isDark = () => {
+    const theme = document.documentElement.getAttribute('data-theme');
+    return theme ? theme === 'dark' : darkQuery.matches;
+};
+
+// One button flips light and dark; until it is used, the app follows the system.
+function initThemeButton() {
+    const button = el('theme-button');
+    const sync = () => {
+        const label = isDark() ? 'Switch to light' : 'Switch to dark';
+        button.setAttribute('aria-label', label);
+        button.dataset.tip = label;
+    };
+    button.addEventListener('click', function () {
+        const theme = isDark() ? 'light' : 'dark';
+        document.documentElement.setAttribute('data-theme', theme);
+        saveTheme(theme);
+        sync();
+    });
+    darkQuery.addEventListener('change', sync);
+    sync();
+}
+
+function syncFormsHint() {
+    el('forms-hint').textContent = state.groupForms
+        ? 'gloated and gloating count as gloat'
+        : 'gloated and gloating count separately';
+}
+
 const viewControl = initRadioGroup(el('view-control'), setView, { thumb: false });
 let listControl = null;
 
 function init() {
-    const themeControl = initRadioGroup(el('theme-control'), function (theme) {
-        if (theme === 'system') document.documentElement.removeAttribute('data-theme');
-        else document.documentElement.setAttribute('data-theme', theme);
-        saveTheme(theme);
-    });
-    themeControl.setValue(getSavedTheme());
+    initThemeButton();
 
     listControl = initRadioGroup(el('list-control'), function (tab) {
         state.tab = tab;
@@ -1208,12 +1372,14 @@ function init() {
     const formsControl = initRadioGroup(el('forms-control'), function (value) {
         state.groupForms = value === 'on';
         writePref(FORMS_STORAGE_KEY, value);
+        syncFormsHint();
         closeDetail();
         processText();
     });
     if (readPref(FORMS_STORAGE_KEY) === 'off') {
         state.groupForms = false;
         formsControl.setValue('off');
+        syncFormsHint();
     }
 
     const savedCount = readPref(SLIDER_STORAGE_KEY);
@@ -1225,6 +1391,7 @@ function init() {
     el('modifier-key').textContent = isMac ? '⌘' : 'Ctrl';
 
     initUiTips();
+    wordTip = initWordTip();
     initData();
     initLibrary();
     initEditorWords();
